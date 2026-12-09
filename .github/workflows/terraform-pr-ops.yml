@@ -1639,8 +1639,10 @@ jobs:
       # Complete the pending gate check with the verdict (or create it
       # completed when this run never opened one). The run id is the check
       # stamp. This must run before the leftover sweep below, which cancels
-      # any still-open check under the same stamp.
+      # any still-open check under the same stamp except the one this step
+      # completed: GitHub can read it as open for seconds afterwards (#528).
       - name: Complete merge gate
+        id: merge_gate
         env:
           GH_TOKEN: ${{ steps.checks_token.outputs.token || github.token }}
           GH_REPO: ${{ github.repository }}
@@ -1696,4 +1698,5 @@ jobs:
           RUN_ID: ${{ needs.resolve.outputs.check_run_id || github.run_id }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           COMMAND: ${{ needs.resolve.outputs.command }}
+          GATE_CHECK_ID: ${{ steps.merge_gate.outputs.check_id }}
         run: '"$TFPR_BIN" checks cancel'

@@ -49,3 +49,14 @@ and `setup-tools.action.yml`) is proprietary and is not covered by that
 license: see `ENGINE-LICENSE.txt` on the release. `install-runtime.sh` and
 `SHA256SUMS` are Apache-2.0 in both places. Use the contact link on the docs
 site for questions. Issues are not tracked here.
+
+## Related repositories
+
+- `nrit-alz-customer-template`: the template customer repositories are
+  generated from. It ships the five callers, pinned to a tag of this
+  repository.
+- `nrit-alz-bootstrap`: creates each customer repository and sets the
+  variables, secrets and environments the callers need, including the
+  license from the license issuer.
+- `nrit-alz-runner-image`: the signed self-hosted runner image the consumer
+  jobs run on.
