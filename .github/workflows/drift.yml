@@ -334,11 +334,6 @@ jobs:
           terragrunt_version: ${{ env.FALLBACK_TERRAGRUNT_VERSION }}
           extra_tools: ${{ vars.TFPR_EXTRA_TOOLS }}
 
-      # A non-empty plan is drift; tfpr run-project emits status
-      # no-changes | changes | error. Never fail the job on drift: `changes` is
-      # the expected drift signal and the schedule should stay green (the issue
-      # is the signal). A genuine plan failure surfaces as status=error, which
-      # the report job raises as an issue too.
       # Providers across runs and, in the apply walk, across units: Terraform's
       # plugin cache, keyed on the lock files. A unit is served from it only
       # when its lock file carries the h1 hash for this platform (terraform
@@ -377,6 +372,7 @@ jobs:
           TFPR_LICENSE_LIST_SOURCE: ${{ needs.resolve.outputs.license_list_source || 'none' }}
         run: '"$TFPR_BIN" license check'
 
+      # Plan errors still report; the report job's final verdict fails the run (#526).
       - name: Plan (drift check)
         id: tf
         continue-on-error: true
@@ -432,7 +428,7 @@ jobs:
   report:
     name: report drift
     needs: [resolve, drift-plan]
-    if: always() && needs.resolve.outputs.count != '0'
+    if: always() && needs.resolve.result == 'success' && needs.resolve.outputs.count != '0'
     # GitHub API only; no Azure, no state. Hosted runner with gh available.
     runs-on: ubuntu-latest
     # For the checks App key, which only default-branch runs can read (#348).
@@ -539,3 +535,11 @@ jobs:
       - name: Note missing checks app
         if: always() && vars.TFPR_CHECKS_APP_CLIENT_ID == ''
         run: echo "::notice::TFPR_CHECKS_APP_CLIENT_ID is not set, so no drift check runs were posted. The drift issues carry the full report."
+
+      - name: Fail on drift errors or missing results
+        if: always()
+        env:
+          GH_REPO: ${{ github.repository }}
+          DRIFT_DIR: drift
+          PROJECTS_JSON: ${{ needs.resolve.outputs.projects }}
+        run: '"$TFPR_BIN" drift-verdict'
