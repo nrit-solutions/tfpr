@@ -33,10 +33,10 @@ materials for the `tfpr` binaries, and `tfpr.spdx.json.bundle`, its keyless
 cosign signature. The docs site shows how to verify it.
 
 The callers need the variables, secrets and environments listed at
-https://docs.nrit.cloud/setup/secrets-and-variables/, including the
+<https://docs.nrit.cloud/setup/secrets-and-variables/>, including the
 `TFPR_LICENSE` and `TFPR_ENTITLEMENT` variables that `tfpr apply` needs (see
-https://docs.nrit.cloud/operations/license/). Setup, commands, gates and
-operations are documented at https://docs.nrit.cloud/.
+<https://docs.nrit.cloud/operations/license/>). Setup, commands, gates and
+operations are documented at <https://docs.nrit.cloud/>.
 
 ## About this repository
 

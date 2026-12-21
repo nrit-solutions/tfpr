@@ -12,8 +12,8 @@
 # workflow), optional GH_TOKEN (read the tree with it),
 # TFPR_RUNTIME_REPO (default nrit-solutions/tfpr),
 # TFPR_RUNTIME_BASE_URL (the release download base; tests point it at a
-# local directory), TFPR_RUNTIME_SUMS_URL (the tree's SHA256SUMS; tests point
-# it at a local file), TFPR_RUNTIME_DIR (default $RUNNER_TEMP/tfpr-engine,
+# local server), TFPR_RUNTIME_SUMS_URL (the tree's SHA256SUMS; tests point
+# it at a local server), TFPR_RUNTIME_DIR (default $RUNNER_TEMP/tfpr-engine,
 # outside the checkout).
 # Out: TFPR_BIN and TFPR_ENGINE_DIR to GITHUB_ENV, and a copy of the
 # setup-tools action at $GITHUB_WORKSPACE/.tfpr-engine, because a local
@@ -52,14 +52,19 @@ action_stage="$workspace/.tfpr-engine"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
+# No --fail: --retry-all-errors would then also retry a 404, so the code is checked here.
 fetch() {
-  curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -o "$tmp/$1" "$base/$1" || die "cannot download $1 from the $tag release of $repo"
+  local out="$1" url="$2" code
+  shift 2
+  code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+    "$@" -o "$tmp/$out" "$url")" || return 1
+  [[ "$code" == 200 ]] || { echo "HTTP $code for $out" >&2; return 1; }
 }
 
 sums_url="${TFPR_RUNTIME_SUMS_URL:-${GITHUB_API_URL:-https://api.github.com}/repos/$repo/contents/SHA256SUMS?ref=$sha}"
 auth=()
 [[ -n "${GH_TOKEN:-}" ]] && auth=(-H "Authorization: Bearer $GH_TOKEN")
-curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 ${auth[@]+"${auth[@]}"} -H "Accept: application/vnd.github.raw" -o "$tmp/SHA256SUMS" "$sums_url" \
+fetch SHA256SUMS "$sums_url" ${auth[@]+"${auth[@]}"} -H "Accept: application/vnd.github.raw" \
   || die "cannot read SHA256SUMS from $repo at ${sha:0:12}, the commit of the $tag workflow"
 # Every listed file except the other architecture's binary, the license
 # notice and the SBOM with its signature, which are for humans.
@@ -74,7 +79,7 @@ done <"$tmp/SHA256SUMS"
 [[ " ${files[*]} " == *" $binary "* ]] || die "the $tag release has no $binary"
 
 for f in "${files[@]}"; do
-  fetch "$f"
+  fetch "$f" "$base/$f" || die "cannot download $f from the $tag release of $repo"
 done
 (cd "$tmp" && sha256sum -c --quiet wanted.sums) || die "checksum mismatch in the $tag runtime: a release file differs from the SHA256SUMS in $repo at ${sha:0:12}"
 

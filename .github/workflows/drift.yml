@@ -85,9 +85,11 @@ jobs:
           TFPR_RUNTIME_REF: ${{ job.workflow_ref }}
           TFPR_RUNTIME_SHA: ${{ job.workflow_sha }}
         run: |
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+          code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
             -o "$RUNNER_TEMP/install-runtime.sh" \
-            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA"
+            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA")"
+          [ "$code" = 200 ] || { echo "::error::cannot download install-runtime.sh: HTTP $code"; exit 1; }
           bash "$RUNNER_TEMP/install-runtime.sh"
 
       - name: Set up Go
@@ -151,7 +153,7 @@ jobs:
       # The list for the later jobs of this run (see tfpr license).
       - name: Hand over the revocation list
         if: steps.license.outcome == 'success'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tfpr-license
           path: ${{ runner.temp }}/tfpr-license-handover/revocations.jws
@@ -208,9 +210,11 @@ jobs:
           TFPR_RUNTIME_REF: ${{ job.workflow_ref }}
           TFPR_RUNTIME_SHA: ${{ job.workflow_sha }}
         run: |
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+          code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
             -o "$RUNNER_TEMP/install-runtime.sh" \
-            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA"
+            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA")"
+          [ "$code" = 200 ] || { echo "::error::cannot download install-runtime.sh: HTTP $code"; exit 1; }
           bash "$RUNNER_TEMP/install-runtime.sh"
 
       - name: Set up Go
@@ -288,9 +292,11 @@ jobs:
           TFPR_RUNTIME_REF: ${{ job.workflow_ref }}
           TFPR_RUNTIME_SHA: ${{ job.workflow_sha }}
         run: |
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+          code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
             -o "$RUNNER_TEMP/install-runtime.sh" \
-            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA"
+            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA")"
+          [ "$code" = 200 ] || { echo "::error::cannot download install-runtime.sh: HTTP $code"; exit 1; }
           bash "$RUNNER_TEMP/install-runtime.sh"
 
       - name: Set up Go
@@ -357,7 +363,7 @@ jobs:
       # gate and the drift report must still complete.
       - name: Receive the revocation list
         continue-on-error: true
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tfpr-license
           path: ${{ runner.temp }}/tfpr-license-handover
@@ -419,7 +425,7 @@ jobs:
 
       - name: Upload drift result
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: drift-${{ strategy.job-index }}
           path: drift/*
@@ -449,9 +455,11 @@ jobs:
           TFPR_RUNTIME_REF: ${{ job.workflow_ref }}
           TFPR_RUNTIME_SHA: ${{ job.workflow_sha }}
         run: |
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+          code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
             -o "$RUNNER_TEMP/install-runtime.sh" \
-            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA"
+            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA")"
+          [ "$code" = 200 ] || { echo "::error::cannot download install-runtime.sh: HTTP $code"; exit 1; }
           bash "$RUNNER_TEMP/install-runtime.sh"
 
       - name: Checkout (vendored mode)
@@ -476,7 +484,7 @@ jobs:
       # gate and the drift report must still complete.
       - name: Receive the revocation list
         continue-on-error: true
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tfpr-license
           path: ${{ runner.temp }}/tfpr-license-handover
@@ -492,7 +500,7 @@ jobs:
         run: '"$TFPR_BIN" license check'
 
       - name: Download drift results
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: drift-*
           path: drift
@@ -513,7 +521,7 @@ jobs:
       - name: Checks app token
         id: checks_token
         if: always() && vars.TFPR_CHECKS_APP_CLIENT_ID != ''
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.TFPR_CHECKS_APP_CLIENT_ID }}
           private-key: ${{ secrets.TFPR_CHECKS_APP_PRIVATE_KEY }}

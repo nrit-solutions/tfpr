@@ -124,9 +124,11 @@ jobs:
           TFPR_RUNTIME_REF: ${{ job.workflow_ref }}
           TFPR_RUNTIME_SHA: ${{ job.workflow_sha }}
         run: |
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+          code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
             -o "$RUNNER_TEMP/install-runtime.sh" \
-            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA"
+            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA")"
+          [ "$code" = 200 ] || { echo "::error::cannot download install-runtime.sh: HTTP $code"; exit 1; }
           bash "$RUNNER_TEMP/install-runtime.sh"
 
       - name: Set up Go
@@ -203,8 +205,11 @@ jobs:
           dir="$RUNNER_TEMP/tfpr-tools"
           mkdir -p "$dir/dl"
           base="https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}"
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -o "$dir/dl/$binary" "$base/$binary"
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -o "$dir/dl/SHA256SUMS" "$base/SHA256SUMS"
+          for f in "$binary" SHA256SUMS; do
+            code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+              -o "$dir/dl/$f" "$base/$f")"
+            [ "$code" = 200 ] || { echo "::error::cannot download $f: HTTP $code"; exit 1; }
+          done
           (cd "$dir/dl" && grep " ${binary}\$" SHA256SUMS | sha256sum -c -)
           install -m 0755 "$dir/dl/$binary" "$dir/terragrunt"
           echo "$dir" >>"$GITHUB_PATH"
@@ -273,7 +278,7 @@ jobs:
 
       - name: Upload the inventory
         if: steps.pr.outcome == 'success'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tfpr-discovery
           path: ${{ runner.temp }}/tfpr-discovery/inventory.json
@@ -361,6 +366,7 @@ jobs:
       approved: ${{ steps.approval.outputs.approved }}
       # The apply job's whole condition, decided by tfpr apply-allowed below.
       apply_allowed: ${{ steps.apply_gate.outputs.apply_allowed }}
+      approval_check: ${{ steps.approval_check.outcome }}
       # Where the revocation list in the tfpr-license artifact came from (#350).
       license_list_source: ${{ steps.license.outputs.list_source }}
       # Differences between the base branch callers and this version's examples (#90).
@@ -383,9 +389,11 @@ jobs:
           TFPR_RUNTIME_REF: ${{ job.workflow_ref }}
           TFPR_RUNTIME_SHA: ${{ job.workflow_sha }}
         run: |
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+          code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
             -o "$RUNNER_TEMP/install-runtime.sh" \
-            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA"
+            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA")"
+          [ "$code" = 200 ] || { echo "::error::cannot download install-runtime.sh: HTTP $code"; exit 1; }
           bash "$RUNNER_TEMP/install-runtime.sh"
 
       - name: Set up Go
@@ -554,8 +562,11 @@ jobs:
           dir="$RUNNER_TEMP/tfpr-tools"
           mkdir -p "$dir/dl"
           base="https://github.com/gruntwork-io/terragrunt/releases/download/v${TERRAGRUNT_VERSION}"
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -o "$dir/dl/$binary" "$base/$binary"
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -o "$dir/dl/SHA256SUMS" "$base/SHA256SUMS"
+          for f in "$binary" SHA256SUMS; do
+            code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+              -o "$dir/dl/$f" "$base/$f")"
+            [ "$code" = 200 ] || { echo "::error::cannot download $f: HTTP $code"; exit 1; }
+          done
           (cd "$dir/dl" && grep " ${binary}\$" SHA256SUMS | sha256sum -c -)
           install -m 0755 "$dir/dl/$binary" "$dir/terragrunt"
           echo "$dir" >>"$GITHUB_PATH"
@@ -607,7 +618,7 @@ jobs:
           steps.parse.outputs.command != 'unlock' &&
           steps.parse.outputs.command != 'review'
         continue-on-error: true
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tfpr-discovery
           path: ${{ runner.temp }}/tfpr-discovery
@@ -698,7 +709,7 @@ jobs:
       # The list for the later jobs of this run (see tfpr license).
       - name: Hand over the revocation list
         if: steps.license.outcome == 'success'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tfpr-license
           path: ${{ runner.temp }}/tfpr-license-handover/revocations.jws
@@ -788,7 +799,7 @@ jobs:
       - name: Checks app token
         id: checks_token
         if: vars.TFPR_CHECKS_APP_CLIENT_ID != ''
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.TFPR_CHECKS_APP_CLIENT_ID }}
           private-key: ${{ secrets.TFPR_CHECKS_APP_PRIVATE_KEY }}
@@ -803,6 +814,7 @@ jobs:
       # it: there is nothing to apply. A review only rewrites a row a run
       # already published (#431).
       - name: Approval check
+        id: approval_check
         if: >-
           steps.auth.outputs.run == 'true' &&
           (steps.ctx.outputs.count != '0' || steps.parse.outputs.command == 'review') &&
@@ -1124,9 +1136,11 @@ jobs:
           TFPR_RUNTIME_REF: ${{ job.workflow_ref }}
           TFPR_RUNTIME_SHA: ${{ job.workflow_sha }}
         run: |
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+          code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
             -o "$RUNNER_TEMP/install-runtime.sh" \
-            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA"
+            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA")"
+          [ "$code" = 200 ] || { echo "::error::cannot download install-runtime.sh: HTTP $code"; exit 1; }
           bash "$RUNNER_TEMP/install-runtime.sh"
 
       - name: Set up Go
@@ -1234,7 +1248,7 @@ jobs:
       - name: Checks app token
         id: checks_token
         if: vars.TFPR_CHECKS_APP_CLIENT_ID != ''
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.TFPR_CHECKS_APP_CLIENT_ID }}
           private-key: ${{ secrets.TFPR_CHECKS_APP_PRIVATE_KEY }}
@@ -1320,7 +1334,7 @@ jobs:
       # gate still reads only the labels resolve selected.
       - name: Upload gate results
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gate-apply
           path: |
@@ -1369,9 +1383,11 @@ jobs:
           TFPR_RUNTIME_REF: ${{ job.workflow_ref }}
           TFPR_RUNTIME_SHA: ${{ job.workflow_sha }}
         run: |
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+          code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
             -o "$RUNNER_TEMP/install-runtime.sh" \
-            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA"
+            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA")"
+          [ "$code" = 200 ] || { echo "::error::cannot download install-runtime.sh: HTTP $code"; exit 1; }
           bash "$RUNNER_TEMP/install-runtime.sh"
 
       - name: Set up Go
@@ -1464,9 +1480,11 @@ jobs:
           TFPR_RUNTIME_REF: ${{ job.workflow_ref }}
           TFPR_RUNTIME_SHA: ${{ job.workflow_sha }}
         run: |
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+          code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
             -o "$RUNNER_TEMP/install-runtime.sh" \
-            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA"
+            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA")"
+          [ "$code" = 200 ] || { echo "::error::cannot download install-runtime.sh: HTTP $code"; exit 1; }
           bash "$RUNNER_TEMP/install-runtime.sh"
 
       - name: Set up Go
@@ -1487,7 +1505,7 @@ jobs:
       # gate and the drift report must still complete.
       - name: Receive the revocation list
         continue-on-error: true
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tfpr-license
           path: ${{ runner.temp }}/tfpr-license-handover
@@ -1528,6 +1546,53 @@ jobs:
           printf '🔓 Released %s unit lock(s) held by this PR.\n' "${RELEASED:-0}" > .tfpr-unlock.md
           REPORT_FILE=.tfpr-unlock.md "$TFPR_BIN" comment
 
+  # Its own job for a fresh runner, and gh only: the engine install may be what failed (#553).
+  review-failed:
+    needs: resolve
+    if: >-
+      always() &&
+      inputs.command == 'review' &&
+      needs.resolve.result == 'failure' &&
+      needs.resolve.outputs.approval_check != 'success'
+    runs-on: ubuntu-latest
+    # The checks App key, as in resolve.
+    environment: ${{ vars.TFPR_PLAN_ENVIRONMENT || 'plan' }}
+    permissions:
+      checks: write
+      pull-requests: read
+    steps:
+      - name: Checks app token
+        id: checks_token
+        if: vars.TFPR_CHECKS_APP_CLIENT_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.TFPR_CHECKS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TFPR_CHECKS_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+
+      - name: Report the failed refresh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKS_TOKEN: ${{ steps.checks_token.outputs.token || github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: "Approval refresh failed: re-run the failed jobs"
+        run: |
+          pr="$(gh pr view "$PR_NUMBER" --json headRefOid,state --jq '"\(.headRefOid) \(.state)"')"
+          read -r sha state <<<"$pr"
+          [ "$state" = OPEN ] || { echo "PR #$PR_NUMBER is $state; nothing to refresh"; exit 0; }
+          export GH_TOKEN="$CHECKS_TOKEN"
+          row_run="$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=tfpr%20%2F%20approval" \
+            --jq '.check_runs | max_by(.id) // empty | .external_id // "" | (capture("^tfpr-(?<run>[0-9]+)-").run // "0")')"
+          [ -n "$row_run" ] || { echo "no approval row on $sha to refresh"; exit 0; }
+          [ "$row_run" -le "$RUN_ID" ] || { echo "run $row_run already refreshed the approval row"; exit 0; }
+          gh api "repos/$GH_REPO/check-runs" --silent -f name="tfpr / approval" -f head_sha="$sha" \
+            -f status=completed -f conclusion=failure -f external_id="tfpr-$RUN_ID-approval" \
+            -f details_url="$RUN_URL" -f "output[title]=$TITLE" -f "output[summary]=$TITLE"
+
   # Aggregate per-project outcomes into the stable tfpr / merge-gate
   # check that gates merge. Make it a required check in the ruleset.
   gate:
@@ -1556,9 +1621,11 @@ jobs:
           TFPR_RUNTIME_REF: ${{ job.workflow_ref }}
           TFPR_RUNTIME_SHA: ${{ job.workflow_sha }}
         run: |
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+          code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
             -o "$RUNNER_TEMP/install-runtime.sh" \
-            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA"
+            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA")"
+          [ "$code" = 200 ] || { echo "::error::cannot download install-runtime.sh: HTTP $code"; exit 1; }
           bash "$RUNNER_TEMP/install-runtime.sh"
 
       - name: Checkout (vendored mode)
@@ -1583,7 +1650,7 @@ jobs:
       # gate and the drift report must still complete.
       - name: Receive the revocation list
         continue-on-error: true
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tfpr-license
           path: ${{ runner.temp }}/tfpr-license-handover
@@ -1604,7 +1671,7 @@ jobs:
       - name: Checks app token
         id: checks_token
         if: vars.TFPR_CHECKS_APP_CLIENT_ID != ''
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.TFPR_CHECKS_APP_CLIENT_ID }}
           private-key: ${{ secrets.TFPR_CHECKS_APP_PRIVATE_KEY }}
@@ -1631,7 +1698,7 @@ jobs:
 
       - name: Download gate results
         if: needs.resolve.result == 'success' && needs.resolve.outputs.count != '0'
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: ${{ steps.gate_names.outputs.pattern }}
           path: ${{ runner.temp }}/tfpr-gate
@@ -1684,9 +1751,11 @@ jobs:
           TFPR_RUNTIME_REF: ${{ job.workflow_ref }}
           TFPR_RUNTIME_SHA: ${{ job.workflow_sha }}
         run: |
-          curl -sSfL --retry 5 --retry-delay 10 --retry-max-time 120 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
+          code="$(curl -sSL --connect-timeout 10 --speed-limit 1024 --speed-time 20 --max-time 300 --retry 5 --retry-delay 10 --retry-max-time 120 --retry-all-errors -w '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github.raw" \
             -o "$RUNNER_TEMP/install-runtime.sh" \
-            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA"
+            "${GITHUB_API_URL:-https://api.github.com}/repos/$TFPR_RUNTIME_REPO/contents/install-runtime.sh?ref=$TFPR_RUNTIME_SHA")"
+          [ "$code" = 200 ] || { echo "::error::cannot download install-runtime.sh: HTTP $code"; exit 1; }
           bash "$RUNNER_TEMP/install-runtime.sh"
 
       - name: Cancel leftover PR checks

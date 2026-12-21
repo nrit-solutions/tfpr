@@ -1,10 +1,10 @@
 # Starter conftest policy for the tfpr policy gate. NOT LOADED.
 #
-# This file lives under examples/ and the gate never reads it. The gate globs
-# <consumer repo>/policy/*.rego, so copy it into a policy/ directory at your
-# repository root and adapt it:
+# This file lives under examples/ and the gate never reads it. The gate loads
+# every .rego file under <consumer repo>/policy/, so copy it and its tests into
+# a policy/ directory at your repository root and adapt both:
 #
-#   mkdir -p policy && cp .tfpr-engine/examples/policy/tags.rego policy/
+#   mkdir -p policy && cp .tfpr-engine/examples/policy/tags*.rego policy/
 #
 # It runs against `terraform show -json`, which the gate exposes as
 # $TFPR_PLANJSON. A `warn` reports without gating; a `deny` fails the hook and
@@ -41,8 +41,11 @@
 # conftest moves every key except msg into the result's metadata, so any other
 # key you add is kept but not shown.
 #
-# Test a rule against a plan you know should fail before trusting a pass:
+# Before trusting a pass, run the unit tests in tags_test.rego, and test a rule
+# against a plan you know should fail. Keep a test per provider shape (trap 1)
+# whenever you add or change a rule:
 #
+#   conftest verify --policy policy
 #   conftest test --policy policy --namespace main <plan.json>
 #
 # The gate tests the `main` namespace by default, so keep `package main` (or
@@ -64,9 +67,9 @@ is_storage_account(resource) if {
 
 # Resources this plan creates or changes. A destroy carries a null `after` and
 # a no-op is not worth gating, so both drop out here rather than in every rule.
+# A replace keeps its `after`, so it stays in.
 managed_storage_accounts contains resource if {
 	resource := input.resource_changes[_]
-	not "delete" in resource.change.actions
 	not "no-op" in resource.change.actions
 	resource.change.after != null
 	is_storage_account(resource)
